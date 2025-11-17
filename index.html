@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitoramento de Vazamento</title>
+
+<!-- Firebase V8 -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    background: #fafafa;
+    padding: 20px;
+    margin: 0;
+}
+
+h1 {
+    text-align: center;
+    font-size: 1.8rem;
+    margin-bottom: 25px;
+}
+
+.container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 700px;
+    margin: auto;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 0 20px #ddd;
+}
+
+.status-normal {
+    color: green;
+    font-weight: bold;
+}
+.status-vazamento {
+    color: red;
+    font-weight: bold;
+    animation: alerta 1s infinite;
+}
+@keyframes alerta { 0%{opacity:1;} 50%{opacity:0.2;} 100%{opacity:1;} }
+
+/* tabela responsiva */
+.table-container {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 450px;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+th {
+    background: #f3f3f3;
+}
+
+@media (max-width: 600px) {
+    h1 { font-size: 1.4rem; }
+    .card { padding: 15px; }
+}
+</style>
+
+</head>
+<body>
+
+<h1>💧 Monitoramento de Vazamento</h1>
+
+<div class="container">
+
+  <!-- STATUS ATUAL -->
+  <div class="card">
+    <h2>Status atual</h2>
+    <p id="status"></p>
+    <p>Última atualização: <span id="hora"></span></p>
+  </div>
+
+
+</div>
+
+<script>
+/* CONFIG FIREBASE */
+const firebaseConfig = {
+  apiKey: "AIzaSyAjhGTwtcYQmiAP6Coq9tjgEWg5QPIHlZI",
+  authDomain: "vazamentomarcotonho.firebaseapp.com",
+  projectId: "vazamentomarcotonho",
+  storageBucket: "vazamentomarcotonho.firebasestorage.app",
+  messagingSenderId: "236298183176",
+  appId: "1:236298183176:web:1d357f9819fb9e2a6227bd",
+  measurementId: "G-ERGWQYHBES"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const docRef = db.collection("sensores").doc("sensor01");
+
+/* STATUS EM TEMPO REAL */
+docRef.onSnapshot((doc) => {
+    const data = doc.data();
+    if (!data) return;
+
+    document.getElementById("status").innerHTML =
+      data.status === "vazamento"
+        ? `<span class='status-vazamento'>🚨 VAZAMENTO DETECTADO!</span>`
+        : `<span class='status-normal'>Tudo normal</span>`;
+
+    document.getElementById("hora").textContent =
+      data.hora.toDate().toLocaleString();
+});
+
+/* HISTÓRICO COMPLETO */
+db.collection("sensores_historico")
+  .orderBy("hora", "desc")
+  .onSnapshot((snapshot) => {
+    let html = "";
+    snapshot.forEach((doc) => {
+      const d = doc.data();
+      html += `
+        <tr>
+          <td>${d.status}</td>
+          <td>${d.valor}</td>
+          <td>${d.hora.toDate().toLocaleString()}</td>
+        </tr>
+      `;
+    });
+    document.getElementById("tabela").innerHTML = html;
+  });
+</script>
+
+</body>
+</html>
